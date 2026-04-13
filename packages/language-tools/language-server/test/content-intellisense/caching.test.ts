@@ -9,10 +9,14 @@ import { fixtureDir } from '../utils.ts';
 
 const contentSchemaPath = path.resolve(fixtureDir, '.astro', 'collections', 'caching.schema.json');
 
-describe('Content Intellisense - Caching', async () => {
+describe('Content Intellisense - Caching', {
+	skip: Number.parseInt(process.versions.node) === 20,
+}, async () => {
 	let languageServer: LanguageServer;
 
-	before(async () => (languageServer = await getLanguageServer()));
+	before(async () => {
+		languageServer = await getLanguageServer();
+	});
 
 	it('Properly updates the schema when they are updated', async () => {
 		const document = await languageServer.handle.openTextDocument(

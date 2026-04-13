@@ -1,6 +1,6 @@
 {
   "name": "@astrojs/svelte",
-  "version": "7.2.2",
+  "version": "8.0.4",
   "description": "Use Svelte components within Astro",
   "type": "module",
   "types": "./dist/index.d.ts",
@@ -24,10 +24,12 @@
     "./editor": "./dist/editor.cjs",
     "./client.js": "./dist/client.svelte.js",
     "./server.js": "./dist/server.js",
+    "./svelte-shims.d.ts": "./svelte-shims.d.ts",
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "svelte-shims.d.ts"
   ],
   "scripts": {
     "build": "astro-scripts build \"src/**/*.ts\" && astro-scripts build \"src/editor.cts\" --force-cjs --no-clean-dist && tsc",
@@ -36,23 +38,23 @@
     "test": "astro-scripts test \"test/**/*.test.js\""
   },
   "dependencies": {
-    "@sveltejs/vite-plugin-svelte": "^5.1.1",
-    "svelte2tsx": "^0.7.42",
-    "vite": "^6.4.1"
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "svelte2tsx": "^0.7.52",
+    "vite": "^7.3.1"
   },
   "devDependencies": {
     "astro": "workspace:*",
     "astro-scripts": "workspace:*",
-    "cheerio": "1.1.2",
-    "svelte": "^5.39.3"
+    "cheerio": "1.2.0",
+    "svelte": "^5.54.1"
   },
   "peerDependencies": {
-    "astro": "^5.0.0",
-    "svelte": "^5.1.16",
+    "astro": "^6.0.0",
+    "svelte": "^5.43.6",
     "typescript": "^5.3.3"
   },
   "engines": {
-    "node": "18.20.8 || ^20.3.0 || >=22.0.0"
+    "node": ">=22.12.0"
   },
   "publishConfig": {
     "provenance": true

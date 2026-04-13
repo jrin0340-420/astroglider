@@ -7,15 +7,15 @@ import { getDefaultClientDirectives } from '../../dist/core/client-directive/ind
 import { resolveConfig } from '../../dist/core/config/index.js';
 import { createBaseSettings } from '../../dist/core/config/settings.js';
 import { createContainer } from '../../dist/core/dev/container.js';
-import { AstroIntegrationLogger, Logger } from '../../dist/core/logger/core.js';
+import { AstroIntegrationLogger, AstroLogger } from '../../dist/core/logger/core.js';
 import { nodeLogDestination } from '../../dist/core/logger/node.js';
 import { NOOP_MIDDLEWARE_FN } from '../../dist/core/middleware/noop-middleware.js';
 import { Pipeline } from '../../dist/core/render/index.js';
 import { RouteCache } from '../../dist/core/render/route-cache.js';
 
-/** @type {import('../../src/core/logger/core').Logger} */
-export const defaultLogger = new Logger({
-	dest: nodeLogDestination,
+/** @type {import('../../src/core/logger/core').AstroLogger} */
+export const defaultLogger = new AstroLogger({
+	destination: nodeLogDestination,
 	level: 'error',
 });
 
@@ -93,10 +93,10 @@ function buffersToString(buffers) {
 	return str;
 }
 
-// A convenience method for creating an astro module from a component
-export const createAstroModule = (AstroComponent) => ({ default: AstroComponent });
-
 /**
+ * Creates a basic Pipeline instance for testing.
+ * For mock utilities like createMockRenderContext, see mocks.js
+ *
  * @param {Partial<Pipeline>} options
  * @returns {Pipeline}
  */
@@ -105,12 +105,14 @@ export function createBasicPipeline(options = {}) {
 	const pipeline = new Pipeline(
 		options.logger ?? defaultLogger,
 		options.manifest ?? {
-			hrefRoot: import.meta.url,
+			rootDir: import.meta.url,
+			experimentalQueuedRendering: {
+				enabled: true,
+			},
 		},
 		options.mode ?? 'development',
 		options.renderers ?? [],
 		options.resolve ?? ((s) => Promise.resolve(s)),
-		options.serverLike ?? true,
 		options.streaming ?? true,
 		options.adapterName,
 		options.clientDirectives ?? getDefaultClientDirectives(),
@@ -145,7 +147,7 @@ export async function createBasicSettings(inlineConfig = {}) {
  * @typedef {{
  * 	fs?: typeof realFS,
  * 	inlineConfig?: import('../../src/types/public/config.js').AstroInlineConfig,
- *  logging?: import('../../src/core/logger/core').LogOptions,
+ *  logging?: import('../../src/core/logger/core').AstroLogOptions,
  * }} RunInContainerOptions
  */
 
@@ -168,38 +170,64 @@ export async function runInContainer(options = {}, callback) {
 	}
 }
 
-export function createSpyLogger() {
+/**
+ * @import {AstroLogger} from '../../dist/core/logger/core'
+ */
+
+/** @implements {AstroLogger} */
+export class SpyLogger {
 	/** @type {Array<{ type: string; label: string | null; message: string }>} */
-	const logs = [];
+	#logs = [];
+	get logs() {
+		return this.#logs;
+	}
 
-	/** @type {import('../../dist/core/logger/core').Logger} */
-	const logger = {
-		debug: (label, ...messages) => {
-			logs.push(...messages.map((message) => ({ type: 'debug', label, message })));
+	debug(label, ...messages) {
+		this.#logs.push(...messages.map((message) => ({ type: 'debug', label, message })));
+	}
+	error(label, message) {
+		this.#logs.push({ type: 'error', label, message });
+	}
+	info(label, message) {
+		this.#logs.push({ type: 'info', label, message });
+	}
+	warn(label, message) {
+		this.#logs.push({ type: 'warn', label, message });
+	}
+	options = {
+		destination: {
+			write: () => true,
 		},
-		error: (label, message) => {
-			logs.push({ type: 'error', label, message });
-		},
-		info: (label, message) => {
-			logs.push({ type: 'info', label, message });
-		},
-		warn: (label, message) => {
-			logs.push({ type: 'warn', label, message });
-		},
-		options: {
-			dest: {
-				write: () => true,
-			},
-			level: 'silent',
-		},
-		level: () => 'silent',
-		forkIntegrationLogger(label) {
-			return new AstroIntegrationLogger(this.options, label);
-		},
+		level: /** @type {const} */ ('silent'),
 	};
+	level() {
+		return this.options.level;
+	}
+	forkIntegrationLogger(label) {
+		return new AstroIntegrationLogger(this.options, label);
+	}
+}
 
-	return {
-		logs,
-		logger,
+/**
+ * Creates a mock next() function for middleware testing.
+ *
+ * This helper creates a mock middleware next() function that returns a specified
+ * Response when called. The returned function has a `called` property that tracks
+ * whether the function has been invoked.
+ *
+ * @param {Response} [response] - The Response to return when next() is called
+ * @returns {(() => Promise<Response>)} An async function that returns the response
+ *
+ * @example
+ * const next = createMockNext(new Response('Page content'));
+ * const response = await next();
+ * console.log(next.called); // true
+ */
+export function createMockNext(response = new Response('OK')) {
+	const nextFn = async () => {
+		nextFn.called = true;
+		return response;
 	};
+	nextFn.called = false;
+	return nextFn;
 }

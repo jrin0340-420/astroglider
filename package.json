@@ -69,7 +69,7 @@
     "@flue/client": "^0.0.29",
     "@types/node": "^18.19.115",
     "bgproc": "^0.2.0",
-    "esbuild": "0.25.5",
+    "esbuild": "0.28.0",
     "eslint": "^9.39.3",
     "eslint-plugin-regexp": "^3.0.0",
     "knip": "5.82.1",
@@ -78,7 +78,7 @@
     "prettier-plugin-astro": "^0.14.1",
     "publint": "^0.3.17",
     "tinyglobby": "^0.2.15",
-    "turbo": "^2.8.15",
+    "turbo": "^2.9.14",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.56.1",
     "valibot": "^1.2.0"
